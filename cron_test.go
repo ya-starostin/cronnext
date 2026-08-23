@@ -1,6 +1,10 @@
 package main
 
 import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -42,5 +46,19 @@ func TestDayOfMonthOrDayOfWeek(t *testing.T) {
 func TestParseRejectsBadField(t *testing.T) {
 	if _, err := parseSchedule("61 * * * *"); err == nil {
 		t.Fatal("expected error for out-of-range minute")
+	}
+}
+
+func TestFetchExpression(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "*/5 * * * *\n")
+	}))
+	defer srv.Close()
+	expr, err := fetchExpression(context.Background(), srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if expr != "*/5 * * * *" {
+		t.Fatalf("got %q", expr)
 	}
 }
